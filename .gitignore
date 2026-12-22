@@ -1,0 +1,15 @@
+.DS_Store
+# Swift
+.build/
+.swiftpm/
+*.xcodeproj/xcuserdata/
+# React Native package
+react-native/node_modules/
+react-native/lib/
+react-native/build-test/
+# Android
+android/.gradle/
+android/build/
+android/local.properties
+*.iml
+.idea/

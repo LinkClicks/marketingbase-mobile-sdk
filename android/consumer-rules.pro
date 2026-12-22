@@ -1,0 +1,1 @@
+-keep class app.marketingbase.sdk.MarketingBase { public *; }

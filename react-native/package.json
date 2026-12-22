@@ -1,0 +1,64 @@
+{
+  "name": "@marketingbase/react-native",
+  "version": "0.1.0-beta.0",
+  "description": "MarketingBase app analytics for React Native and Expo: screens, events and deep-link attribution sent to your MarketingBase pixel.",
+  "license": "MIT",
+  "homepage": "https://www.marketingbase.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LinkClicks/marketingbase-mobile-sdk.git",
+    "directory": "react-native"
+  },
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./expo-router": {
+      "types": "./lib/expo-router.d.ts",
+      "default": "./lib/expo-router.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node --test test/"
+  },
+  "peerDependencies": {
+    "@react-native-async-storage/async-storage": ">=1.21",
+    "react": ">=18",
+    "react-native": ">=0.72"
+  },
+  "peerDependenciesMeta": {
+    "expo-application": {
+      "optional": true
+    },
+    "expo-device": {
+      "optional": true
+    },
+    "expo-router": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "analytics",
+    "mobile-analytics",
+    "attribution",
+    "react-native",
+    "expo",
+    "marketingbase"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "next"
+  }
+}
