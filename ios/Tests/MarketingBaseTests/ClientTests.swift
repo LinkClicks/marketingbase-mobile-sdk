@@ -80,7 +80,7 @@ final class ClientTests: XCTestCase {
         let install = app["install_id"] as! String
         XCTAssertNotNil(install.range(of: "^i_[0-9a-f]{32}$", options: .regularExpression))
         XCTAssertEqual(app["first_open"] as? Bool, true)
-        XCTAssertEqual(app["sdk"] as? String, "ios/0.1.0")
+        XCTAssertEqual(app["sdk"] as? String, "ios/0.2.0")
         XCTAssertEqual(app["model"] as? String, "iPhone15,2")
 
         let again = Harness(store: h.store)
@@ -226,5 +226,41 @@ final class ClientTests: XCTestCase {
     func testUUIDShape() {
         XCTAssertNotNil(Client.uuid4("0123456789abcdef0123456789abcdef")
             .range(of: "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", options: .regularExpression))
+    }
+
+    func testSetSignedInMarksLaterEventsAndIsRemembered() {
+        let h = Harness()
+        h.start()
+        h.sync { h.client.screen("Home", path: "/home") }
+        h.sync { h.client.setSignedIn(true) }
+        h.sync { h.client.screen("Account", path: "/account") }
+        h.sync { h.client.track("purchase", value: 5, currency: "USD", params: ["lc_signed_in": .string("0")]) }
+        h.flush()
+        func flag(_ e: [String: Any]) -> String? { (e["params"] as! [String: Any])["lc_signed_in"] as? String }
+        let byURL = Dictionary(grouping: h.events, by: { "\($0["name"]!) \($0["url"]!)" })
+        XCTAssertNil(flag(byURL["page_view app://com.example.shop/home"]![0]))
+        XCTAssertEqual(flag(byURL["page_view app://com.example.shop/account"]![0]), "1")
+        XCTAssertEqual(flag(h.events.first { $0["name"] as? String == "purchase" }!), "0", "the caller's own value wins")
+
+        let again = Harness(store: h.store)
+        again.start()
+        again.flush()
+        XCTAssertEqual(flag(again.events[0]), "1", "remembered across launches")
+        again.sync { again.client.setSignedIn(nil) }
+        again.sync { again.client.screen("About", path: "/about") }
+        again.flush()
+        XCTAssertNil(flag(again.events.last!))
+        XCTAssertNil(h.store.values["mb_signed_in_v1"])
+    }
+
+    func testSetSignedInBeforeStartWins() {
+        let store = MemoryStore()
+        store.values["mb_signed_in_v1"] = "0"
+        let h = Harness(store: store)
+        h.sync { h.client.setSignedIn(true) }
+        h.start()
+        h.flush()
+        func flag(_ e: [String: Any]) -> String? { (e["params"] as! [String: Any])["lc_signed_in"] as? String }
+        XCTAssertEqual(h.events.map(flag), ["1", "1"])
     }
 }

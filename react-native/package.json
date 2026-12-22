@@ -1,6 +1,6 @@
 {
   "name": "@marketingbase/react-native",
-  "version": "0.1.0-beta.0",
+  "version": "0.2.0-beta.0",
   "description": "MarketingBase app analytics for React Native and Expo: screens, events and deep-link attribution sent to your MarketingBase pixel.",
   "license": "MIT",
   "homepage": "https://www.marketingbase.app",

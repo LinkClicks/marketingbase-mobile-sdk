@@ -45,7 +45,7 @@ final class Client: @unchecked Sendable {
     static let queueCap = 1000
     static let reopenAfter: TimeInterval = 30
     static let maxBackoff: TimeInterval = 300
-    static let sdkVersion = "0.1.0"
+    static let sdkVersion = "0.2.0"
 
     private enum Keys {
         static let install = "mb_install_v1"
@@ -53,7 +53,11 @@ final class Client: @unchecked Sendable {
         static let click = "mb_click_v1"
         static let queue = "mb_queue_v1"
         static let disabled = "mb_disabled_v1"
+        static let signedIn = "mb_signed_in_v1"
     }
+
+    /// The param the website's loader uses for lk('visitor', {signed_in}); the server reads it.
+    static let signedInParam = "lc_signed_in"
 
     let queue = DispatchQueue(label: "app.marketingbase.sdk")
     private var env: Env
@@ -65,6 +69,9 @@ final class Client: @unchecked Sendable {
     private var debug = false
     private var started = false
     private var disabled = false
+    /// true / false once the app has said; nil while it has not (SPEC.md, setSignedIn).
+    private var signedIn: Bool?
+    private var signedInSet = false
     private var installId = ""
     private var session: Session?
     private var click: StoredClick?
@@ -106,6 +113,13 @@ final class Client: @unchecked Sendable {
         }
         session = decode(Session.self, store.string(Keys.session))
         click = decode(StoredClick.self, store.string(Keys.click))
+        if !signedInSet {
+            switch store.string(Keys.signedIn) {
+            case "1": signedIn = true
+            case "0": signedIn = false
+            default: signedIn = nil
+            }
+        }
         events = decode([Event].self, store.string(Keys.queue)) ?? []
         guard !disabled else { return }
         if pendingFirstOpen {
@@ -154,6 +168,12 @@ final class Client: @unchecked Sendable {
         } else {
             env.storage.remove(Keys.disabled)
         }
+    }
+
+    func setSignedIn(_ value: Bool?) {
+        signedIn = value
+        signedInSet = true
+        if let value = value { env.storage.set(value ? "1" : "0", Keys.signedIn) } else { env.storage.remove(Keys.signedIn) }
     }
 
     func didEnterBackground(completion: @escaping () -> Void = {}) {
@@ -243,6 +263,7 @@ final class Client: @unchecked Sendable {
             for (k, v) in c.fields { merged[k] = .string(v) }
             merged["landing_url"] = .string(c.landingURL)
         }
+        if let signedIn = signedIn { merged[Client.signedInParam] = .string(signedIn ? "1" : "0") }
         for (k, v) in params { merged[k] = v }
         merged["session_id"] = .string(sessionId())
         var e = Event(name: name, ts: Int64(env.now().timeIntervalSince1970 * 1000),

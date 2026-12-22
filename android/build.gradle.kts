@@ -21,7 +21,7 @@ apply(plugin = "signing")
 // Published as app.marketingbase:sdk. Keep the version in step with Client.SDK_VERSION, the
 // Swift package's tag and the API's app_sdk.SDK_VERSION. Releasing: README.md, "Releasing".
 group = "app.marketingbase"
-version = "0.1.0"
+version = "0.2.0"
 
 configure<com.android.build.gradle.LibraryExtension> {
     namespace = "app.marketingbase.sdk"

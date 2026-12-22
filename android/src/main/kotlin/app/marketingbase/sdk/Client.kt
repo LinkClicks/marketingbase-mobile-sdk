@@ -46,6 +46,9 @@ internal class Client(private val env: Env) {
     private var options = Options()
     private var started = false
     private var disabled = false
+    /** true / false once the app has said; null while it has not (SPEC.md, setSignedIn). */
+    private var signedIn: Boolean? = null
+    private var signedInSet = false
     private var installId = ""
     private var sessionId = ""
     private var sessionCreated = 0L
@@ -89,6 +92,9 @@ internal class Client(private val env: Env) {
             }
         }
         click = store.get(K_CLICK)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        if (!signedInSet) {
+            signedIn = when (store.get(K_SIGNED_IN)) { "1" -> true; "0" -> false; else -> null }
+        }
         store.get(K_QUEUE)?.let { raw ->
             runCatching { JSONArray(raw) }.getOrNull()?.let { arr ->
                 for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { events.add(it) }
@@ -145,6 +151,12 @@ internal class Client(private val env: Env) {
         } else {
             env.store.remove(K_DISABLED)
         }
+    }
+
+    fun setSignedIn(value: Boolean?) {
+        signedIn = value
+        signedInSet = true
+        if (value == null) env.store.remove(K_SIGNED_IN) else env.store.put(K_SIGNED_IN, if (value) "1" else "0")
     }
 
     fun onBackground() {
@@ -227,6 +239,7 @@ internal class Client(private val env: Env) {
                 p.put("landing_url", c.optString("landing_url"))
             }
         }
+        signedIn?.let { p.put(SIGNED_IN_PARAM, if (it) "1" else "0") }
         for ((k, v) in params) p.put(k, toJson(v))
         p.put("session_id", currentSession())
         val e = JSONObject()
@@ -257,7 +270,7 @@ internal class Client(private val env: Env) {
     private fun log(message: String) = env.log("[MarketingBase] $message")
 
     companion object {
-        const val SDK_VERSION = "0.1.0"
+        const val SDK_VERSION = "0.2.0"
         const val DEFAULT_ENDPOINT = "https://pixel.marketingbase.app/c/"
         const val SESSION_MS = 24L * 3_600_000L
         const val QUEUE_CAP = 1000
@@ -268,6 +281,9 @@ internal class Client(private val env: Env) {
         private const val K_CLICK = "mb_click_v1"
         private const val K_QUEUE = "mb_queue_v1"
         private const val K_DISABLED = "mb_disabled_v1"
+        private const val K_SIGNED_IN = "mb_signed_in_v1"
+        /** The param the website's loader uses for lk('visitor', {signed_in}); the server reads it. */
+        const val SIGNED_IN_PARAM = "lc_signed_in"
         private val UUID_RE = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
         private val INSTALL_RE = Regex("^i_[0-9a-f]{32}$")
 

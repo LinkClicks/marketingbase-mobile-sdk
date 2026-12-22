@@ -6,7 +6,7 @@ Kotlin, no dependencies beyond the Kotlin standard library, minSdk 21. Needs onl
 
 ```kotlin
 // app/build.gradle.kts, with mavenCentral() in the repositories
-implementation("app.marketingbase:sdk:0.1.0")
+implementation("app.marketingbase:sdk:0.2.0")
 ```
 
 ## Use
@@ -25,6 +25,9 @@ MarketingBase.track("purchase", value = 19.99, currency = "USD", params = mapOf(
 
 // Deep links, in onCreate and onNewIntent, so ad clicks and UTMs are credited:
 MarketingBase.handleDeepLink(intent?.data)
+
+// Signed in or not: true at sign-in, false at sign-out (remembered across launches).
+MarketingBase.setSignedIn(true)
 
 // Consent:
 MarketingBase.setEnabled(false)

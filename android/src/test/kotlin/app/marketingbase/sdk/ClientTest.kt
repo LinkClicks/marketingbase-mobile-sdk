@@ -58,7 +58,7 @@ class ClientTest {
         val install = app.getString("install_id")
         assertTrue(Regex("^i_[0-9a-f]{32}$").matches(install))
         assertTrue(app.getBoolean("first_open"))
-        assertEquals("android/0.1.0", app.getString("sdk"))
+        assertEquals("android/0.2.0", app.getString("sdk"))
         assertEquals("android", app.getString("platform"))
         assertFalse(h.events[0].has("_install"))
 
@@ -206,5 +206,37 @@ class ClientTest {
         assertTrue(Regex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
             .matches(Client.uuid4("0123456789abcdef0123456789abcdef")))
         assertEquals("/products/[id]", Client.normalise("products//[id]/?q=1"))
+    }
+
+    @Test fun setSignedInMarksLaterEventsAndIsRemembered() {
+        val h = Harness()
+        h.start(NO_OPENS)
+        h.client.screen("Home", "/home")
+        h.client.setSignedIn(true)
+        h.client.screen("Account", "/account")
+        h.client.track("purchase", 5.0, "USD", mapOf("lc_signed_in" to "0"))
+        h.client.flush()
+        fun flag(e: JSONObject) = e.getJSONObject("params").optString("lc_signed_in", "")
+        assertEquals(listOf("", "1", "0"), h.events.filter { it.getString("name") != "first_open" }.map(::flag))
+
+        val again = Harness(h.store)
+        again.start(Client.Options(maxBatchSize = 50))
+        again.client.flush()
+        assertEquals("1", flag(again.events[0]))
+        again.client.setSignedIn(null)
+        again.client.screen("About", "/about")
+        again.client.flush()
+        assertEquals("", flag(again.events.last()))
+        assertNull(h.store.get("mb_signed_in_v1"))
+    }
+
+    @Test fun setSignedInBeforeStartWins() {
+        val store = MemoryStore()
+        store.put("mb_signed_in_v1", "0")
+        val h = Harness(store)
+        h.client.setSignedIn(true)
+        h.start(Client.Options(maxBatchSize = 50))
+        h.client.flush()
+        assertEquals(listOf("1", "1"), h.events.map { it.getJSONObject("params").getString("lc_signed_in") })
     }
 }

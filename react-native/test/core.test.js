@@ -50,7 +50,7 @@ test('first start sends first_open then app_open, with a lasting install id', as
   assert.deepEqual(body.events.map((e) => e.name), ['first_open', 'app_open']);
   assert.match(body.app.install_id, /^i_[0-9a-f]{32}$/);
   assert.equal(body.app.first_open, true);
-  assert.equal(body.app.sdk, 'rn/0.1.0');
+  assert.equal(body.app.sdk, 'rn/0.2.0');
   assert.equal(body.app.platform, 'android');
 
   // A second launch on the same storage: same install, no first_open.
@@ -221,4 +221,47 @@ test('a batch never mixes installs and is never bigger than maxBatchSize', async
   await client.flush();
   assert.ok(sent.every((s) => s.body.events.length <= 3));
   assert.equal(sent.flatMap((s) => s.body.events).length, 8);
+});
+
+test('setSignedIn puts lc_signed_in on every later event and is remembered', async () => {
+  const { client, sent, store } = await started();
+  client.screen('Home');                        // not said yet: no flag
+  client.setSignedIn(true);
+  client.screen('Account');
+  client.track('purchase', 5, 'USD', { lc_signed_in: '0' });  // the caller's own value wins
+  await client.flush();
+  const events = sent[0].body.events;
+  const home = events.find((e) => e.url.endsWith('/Home'));
+  const account = events.find((e) => e.url.endsWith('/Account') && e.name === 'page_view');
+  const purchase = events.find((e) => e.name === 'purchase');
+  assert.equal('lc_signed_in' in home.params, false);
+  assert.equal(account.params.lc_signed_in, '1');
+  assert.equal(purchase.params.lc_signed_in, '0');
+
+  // Next launch: still signed in, from the first event on.
+  const again = makeEnv({ store });
+  const client2 = new Client(again.env);
+  await client2.start(KEY, APP, {});
+  await client2.flush();
+  assert.equal(again.sent[0].body.events[0].params.lc_signed_in, '1');
+
+  // Signed out, then unknown.
+  client2.setSignedIn(false);
+  client2.screen('Home');
+  client2.setSignedIn(null);
+  client2.screen('About');
+  await client2.flush();
+  const [out, unknown] = again.sent[1].body.events;
+  assert.equal(out.params.lc_signed_in, '0');
+  assert.equal('lc_signed_in' in unknown.params, false);
+  assert.equal(store.mb_signed_in_v1, undefined);
+});
+
+test('setSignedIn before start applies from the first event', async () => {
+  const t = makeEnv({ store: { mb_signed_in_v1: '0' } });
+  const client = new Client(t.env);
+  client.setSignedIn(true);                     // beats what was stored
+  await client.start(KEY, APP, {});
+  await client.flush();
+  assert.deepEqual(t.sent[0].body.events.map((e) => e.params.lc_signed_in), ['1', '1']);
 });

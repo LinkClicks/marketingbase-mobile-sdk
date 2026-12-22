@@ -23,13 +23,22 @@ export function screenFromSegments(segments: readonly string[]): { name: string;
   return { name, path };
 }
 
-export function useMarketingBaseScreens() {
+export interface ScreenOptions {
+  /** Route patterns that are not screens a person sees, e.g. ['/'] when the index route only
+   * redirects. They are skipped, and the next screen's previous screen is the one before. */
+  ignore?: readonly string[];
+}
+
+export function useMarketingBaseScreens(options: ScreenOptions = {}) {
   const segments = useSegments();
   const last = useRef('');
+  const ignore = options.ignore || [];
   useEffect(() => {
     const { name, path } = screenFromSegments(segments as unknown as string[]);
     if (path === last.current) return;
     last.current = path;
+    if (ignore.includes(path)) return;
     MarketingBase.screen(name, path);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [segments]);
 }

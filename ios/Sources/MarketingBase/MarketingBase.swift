@@ -98,6 +98,12 @@ public enum MarketingBase {
         client.queue.async { client.handleDeepLink(url) }
     }
 
+    /// `true` when the person signs in, `false` when they sign out, `nil` when unknown.
+    /// Remembered across launches; splits Analytics into signed-in people and everyone else.
+    public static func setSignedIn(_ signedIn: Bool?) {
+        client.queue.async { client.setSignedIn(signedIn) }
+    }
+
     /// `false` stops collection and deletes queued events (consent). Remembered across launches.
     public static func setEnabled(_ enabled: Bool) {
         client.queue.async { client.setEnabled(enabled) }

@@ -123,6 +123,11 @@ export const MarketingBase = {
   handleDeepLink(url: string | null | undefined) {
     client.handleDeepLink(url);
   },
+  /** true when the person signs in, false when they sign out, null when unknown. Remembered
+   * across launches; splits Analytics into signed-in people and everyone else. */
+  setSignedIn(signedIn: boolean | null) {
+    client.setSignedIn(signedIn);
+  },
   /** false stops collection and deletes queued events (consent). Remembered across launches. */
   setEnabled(enabled: boolean): Promise<void> {
     return client.setEnabled(enabled);

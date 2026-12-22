@@ -8,12 +8,14 @@ top screens and revenue.
 |---|---|---|
 | React Native / Expo | [`react-native/`](react-native/) | `npx expo install @marketingbase/react-native @react-native-async-storage/async-storage` |
 | iOS (Swift) | [`ios/`](ios/) | Swift Package Manager: this repository, product `MarketingBase` |
-| Android (Kotlin) | [`android/`](android/) | `implementation("app.marketingbase:sdk:0.1.0")` |
+| Android (Kotlin) | [`android/`](android/) | `implementation("app.marketingbase:sdk:0.2.0")` |
 
 Every package follows [SPEC.md](SPEC.md): the same calls, ids, attribution rules and wire format.
 
 - **No advertising id.** No IDFA, no GAID, no App Tracking Transparency prompt.
 - **Small and dependency-free:** URLSession on iOS, HttpURLConnection on Android, `fetch` in React Native.
+- **Signed in or not:** `setSignedIn(true)` at sign-in and `false` at sign-out split Analytics
+  into signed-in people and everyone else, as `lk('visitor', {signed_in})` does on a website.
 - **Consent:** `setEnabled(false)` stops collection and deletes anything queued.
 
 Your pixel key is on the pixel's Code tab in MarketingBase.
@@ -39,7 +41,7 @@ a beta.
 
 **iOS (Swift Package Manager):** SwiftPM installs straight from this repository's git tags.
 1. Push to `github.com/LinkClicks/marketingbase-mobile-sdk`, which must be public.
-2. Tag the release with the plain version, no `v`: `git tag 0.1.0 && git push origin 0.1.0`.
+2. Tag the release with the plain version, no `v`: `git tag 0.2.0 && git push origin 0.2.0`.
 
 **Android (Maven Central, `app.marketingbase:sdk`):**
 

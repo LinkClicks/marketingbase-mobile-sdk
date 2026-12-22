@@ -15,6 +15,7 @@ them.
 | `screen(name, path?)` | One screen view (`page_view`). `path` is the route pattern, e.g. `/products/[id]`; without one it is `/` + `name`. |
 | `track(event, value?, currency?, params?)` | A conversion or custom event. Use the website's names: `purchase`, `lead`, `add_to_cart`, `initiate_checkout`, `complete_registration`, `subscribe`, `start_trial`, `search`, `view_content`. |
 | `handleDeepLink(url)` | Call with each URL that opens the app. Keeps its UTMs and ad click id (see Attribution). React Native does this on its own. |
+| `setSignedIn(bool?)` | Whether the person is signed in to the app: `true` at sign-in, `false` at sign-out, `null`/`nil` when the app cannot tell. Remembered across launches and added to the params of every later event as `lc_signed_in: "1"` or `"0"` (the website loader's key), without overwriting a value the caller set. Not sent while unknown. May be called before `start`. |
 | `setEnabled(bool)` | `false` stops collection, deletes queued events and is remembered across launches. Use it for consent. |
 | `flush()` | Sends what is queued now. Rarely needed: the SDK flushes on its own. |
 
@@ -44,7 +45,7 @@ where the platform allows setting it.
     "build": "45",                // CFBundleVersion / versionCode
     "os_version": "18.2",
     "model": "iPhone15,2",        // hardware model identifier, never a device name
-    "sdk": "ios/0.1.0",           // "<sdk>/<version>": rn, ios, android
+    "sdk": "ios/0.2.0",           // "<sdk>/<version>": rn, ios, android
     "install_id": "i_<32 hex>",
     "first_open": true            // only on the batch that carries the first_open event
   },
@@ -53,7 +54,7 @@ where the platform allows setting it.
       "name": "page_view",
       "ts": 1766000000000,        // ms since epoch, when it happened on the device
       "url": "app://com.example.shop/products/[id]",
-      "referrer": "app://com.example.shop/home",   // the previous screen, when there was one
+      "referrer": "app://com.example.shop/home",   // the previous screen; the server keeps it as params.previous_screen ("/home"), never as a traffic source
       "dedupe_id": "<uuid v4>",   // made once per event, sent unchanged on every retry
       "value": 19.99,             // conversions only
       "currency": "USD",          // conversions only

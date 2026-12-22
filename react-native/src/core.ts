@@ -4,7 +4,7 @@
  */
 import { attributionParams, parseDeepLink, StoredClick } from './attribution';
 
-export const SDK_VERSION = '0.1.0';
+export const SDK_VERSION = '0.2.0';
 export const DEFAULT_ENDPOINT = 'https://pixel.marketingbase.app/c/';
 export const SESSION_MS = 24 * 60 * 60 * 1000;
 export const QUEUE_CAP = 1000;
@@ -77,7 +77,11 @@ const KEYS = {
   queue: 'mb_queue_v1',
   disabled: 'mb_disabled_v1',
   firstOpenPending: 'mb_first_open_v1',
+  signedIn: 'mb_signed_in_v1',
 };
+
+/** The param the website's loader uses for lk('visitor', {signed_in}); the server reads it. */
+export const SIGNED_IN_PARAM = 'lc_signed_in';
 
 export class Client {
   private env: Env;
@@ -92,6 +96,9 @@ export class Client {
   };
   private started = false;
   private disabled = false;
+  /** true / false once the app has said; null while it has not (SPEC.md, setSignedIn). */
+  private signedIn: boolean | null = null;
+  private signedInSet = false;
   private installId = '';
   private session: Session | null = null;
   private click: StoredClick | null = null;
@@ -143,6 +150,10 @@ export class Client {
     this.installId = install;
     this.session = parseJson<Session>(await s.get(KEYS.session));
     this.click = parseJson<StoredClick>(await s.get(KEYS.click));
+    if (!this.signedInSet) {
+      const stored = await s.get(KEYS.signedIn);
+      if (!this.signedInSet) this.signedIn = stored === '1' ? true : stored === '0' ? false : null;
+    }
     const queued = parseJson<QueuedEvent[]>(await s.get(KEYS.queue));
     this.queue = Array.isArray(queued) ? queued : [];
     this.loaded = true;
@@ -220,6 +231,17 @@ export class Client {
     }
   }
 
+  /** Whether the person is signed in to the app: true at sign-in, false at sign-out, null when
+   * the app cannot tell. Remembered across launches and put on every event after it, so
+   * Analytics can split signed-in people from everyone else. May be called before start. */
+  setSignedIn(signedIn: boolean | null) {
+    const value = signedIn === true ? true : signedIn === false ? false : null;
+    this.signedIn = value;
+    this.signedInSet = true;
+    const s = this.env.storage;
+    (value === null ? s.remove(KEYS.signedIn) : s.set(KEYS.signedIn, value ? '1' : '0')).catch(() => {});
+  }
+
   /** The app went to the background: send now. */
   onBackground() {
     this.backgroundedAt = this.env.now();
@@ -248,7 +270,8 @@ export class Client {
   private enqueue(name: string, params: Record<string, unknown>, extra: Partial<QueuedEvent> = {}) {
     if (!this.app) return;
     const now = this.env.now();
-    const merged: Record<string, unknown> = { ...attributionParams(this.click, now), ...params };
+    const signed: Record<string, unknown> = this.signedIn === null ? {} : { [SIGNED_IN_PARAM]: this.signedIn ? '1' : '0' };
+    const merged: Record<string, unknown> = { ...attributionParams(this.click, now), ...signed, ...params };
     merged.session_id = this.sessionId();
     const event: QueuedEvent = {
       name,

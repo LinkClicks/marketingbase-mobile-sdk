@@ -37,6 +37,8 @@ object MarketingBase {
         Thread(r, "marketingbase-sdk").apply { isDaemon = true }
     }
     @Volatile private var client: Client? = null
+    private var pendingSignedIn: Boolean? = null
+    private var pendingSignedInSet = false
     private var appContextStarted = false
 
     @JvmStatic
@@ -72,7 +74,11 @@ object MarketingBase {
             userAgent = "MarketingBase-SDK/$SDK_VERSION (android ${info.osVersion}; ${info.id}/${info.version ?: ""})",
         )
         val c = Client(env)
-        client = c
+        synchronized(this) {
+            client = c
+            // A setSignedIn made before start: applied first, so the stored value never beats it.
+            if (pendingSignedInSet) onSdkThread { it.setSignedIn(pendingSignedIn) }
+        }
         val options = Client.Options(endpoint, flushIntervalSeconds, maxBatchSize, trackAppOpens, debug)
         onSdkThread { it.start(pixelKey, info, options) }
         val every = flushIntervalSeconds.coerceAtLeast(1)
@@ -106,6 +112,22 @@ object MarketingBase {
     fun handleDeepLink(uri: Uri?) {
         val link = uri?.toString() ?: return
         onSdkThread { it.handleDeepLink(link) }
+    }
+
+    /**
+     * `true` when the person signs in, `false` when they sign out, `null` when unknown.
+     * Remembered across launches; splits Analytics into signed-in people and everyone else.
+     */
+    @JvmStatic
+    fun setSignedIn(signedIn: Boolean?) {
+        synchronized(this) {
+            if (client == null) {
+                pendingSignedIn = signedIn
+                pendingSignedInSet = true
+                return
+            }
+        }
+        onSdkThread { it.setSignedIn(signedIn) }
     }
 
     /** `false` stops collection and deletes queued events (consent). Remembered across launches. */

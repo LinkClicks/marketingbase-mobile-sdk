@@ -21,7 +21,7 @@ MarketingBase.start({ pixelKey: '<your pixel key>' });
 // expo-router: in app/_layout.tsx
 import { useMarketingBaseScreens } from '@marketingbase/react-native/expo-router';
 export default function RootLayout() {
-  useMarketingBaseScreens();
+  useMarketingBaseScreens();          // or ({ ignore: ['/'] }) when the index route only redirects
   // ...
 }
 
@@ -31,6 +31,10 @@ import { trackNavigationState } from '@marketingbase/react-native';
 
 // Conversions, with the website's event names:
 MarketingBase.track('purchase', { value: 19.99, currency: 'USD', order_id: 'A-1001' });
+
+// Signed in or not: true at sign-in, false at sign-out (remembered across launches).
+// Analytics then splits signed-in people from everyone else, as on the website.
+MarketingBase.setSignedIn(true);
 
 // Consent:
 MarketingBase.setEnabled(false);

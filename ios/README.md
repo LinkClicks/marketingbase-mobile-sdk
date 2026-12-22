@@ -5,7 +5,7 @@ Swift, no dependencies, iOS 14+. Ships its privacy manifest (`PrivacyInfo.xcpriv
 ## Install
 
 Xcode → File → Add Package Dependencies → `https://github.com/LinkClicks/marketingbase-mobile-sdk`
-(Up to Next Major from 0.1.0), product **MarketingBase**.
+(Up to Next Major from 0.2.0), product **MarketingBase**.
 
 ## Use
 
@@ -25,6 +25,9 @@ MarketingBase.track("purchase", value: 19.99, currency: "USD", params: ["order_i
 
 // Deep links, so ad clicks and UTMs are credited:
 .onOpenURL { MarketingBase.handleDeepLink($0) }
+
+// Signed in or not: true at sign-in, false at sign-out (remembered across launches).
+MarketingBase.setSignedIn(true)
 
 // Consent:
 MarketingBase.setEnabled(false)
