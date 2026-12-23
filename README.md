@@ -51,21 +51,23 @@ One-time setup:
 2. Make a signing key and publish its public half:
    ```bash
    brew install gnupg
-   gpg --quick-gen-key "Link Clicks Inc. <you@yourdomain>" ed25519 sign 3y
-   gpg --keyserver keyserver.ubuntu.com --send-keys <KEY_ID>
+   gpg --quick-gen-key "MarketingBase <sdk@marketingbase.app>" ed25519 sign 3y
+   gpg --keyserver hkps://keyserver.ubuntu.com --send-keys <KEY_ID>
    ```
-3. Keep the key out of this repository. Pass it from the environment instead:
-   ```bash
-   export ORG_GRADLE_PROJECT_signingInMemoryKey="$(gpg --armor --export-secret-keys <KEY_ID>)"
-   export ORG_GRADLE_PROJECT_signingInMemoryKeyPassword='<passphrase>'
-   ```
+3. Keep the key out of this repository: gpg keeps it, and signs for the build.
 
 Each release:
 1. Build the bundle:
    ```bash
-   cd android && gradle centralBundle   # → build/central-bundle/marketingbase-android-<version>.zip
+   cd android
+   export GPG_TTY=$(tty)
+   echo ok | gpg --clearsign --local-user <KEY_ID> > /dev/null   # asks for the passphrase once
+   gradle centralBundle -Psigning.gnupg.keyName=<KEY_ID>          # → build/central-bundle/marketingbase-android-<version>.zip
    ```
-   `centralBundle` refuses to build unsigned files, because Central rejects them.
+   The `echo` line unlocks the key in gpg's agent for a few minutes, so the build can sign
+   without a prompt of its own. `centralBundle` refuses to build unsigned files, because
+   Central rejects them. (On CI, pass the exported key as `ORG_GRADLE_PROJECT_signingInMemoryKey`
+   and `ORG_GRADLE_PROJECT_signingInMemoryKeyPassword` instead.)
 2. Upload the zip at central.sonatype.com → Publish Component.
 3. Press Publish once it validates. Then wait until Maven Central serves it (the Portal shows the
    status) before switching the platform on below.

@@ -102,11 +102,26 @@ afterEvaluate {
         url = uri(bundleRepo)
     }
 
-    // The key and its passphrase come from ~/.gradle/gradle.properties or the environment, never
-    // from this repo: signingInMemoryKey / signingInMemoryKeyPassword, or
-    // ORG_GRADLE_PROJECT_signingInMemoryKey / ORG_GRADLE_PROJECT_signingInMemoryKeyPassword.
+    // Two ways to sign, neither keeping the key in this repo (README.md, "Releasing"):
+    //  - gpg signs: -Psigning.gnupg.keyName=<KEY_ID>. gpg asks for the passphrase itself.
+    //  - Gradle signs: signingInMemoryKey / signingInMemoryKeyPassword, from the environment as
+    //    ORG_GRADLE_PROJECT_signingInMemoryKey / ORG_GRADLE_PROJECT_signingInMemoryKeyPassword.
+    val gpgKeyName = providers.gradleProperty("signing.gnupg.keyName").orNull
     val signingKey = providers.gradleProperty("signingInMemoryKey").orNull
-    if (signingKey != null) {
+    if (gpgKeyName != null) {
+        extensions.getByType<SigningExtension>().apply {
+            useGpgCmd()
+            sign(publishing.publications["release"])
+        }
+    } else if (signingKey != null) {
+        // An empty key means the gpg export in the same command failed (no passphrase given);
+        // Gradle's own message for that is only "Could not read PGP secret key".
+        if (signingKey.isBlank()) {
+            throw GradleException(
+                "signingInMemoryKey is empty: the gpg --export-secret-keys that should fill it printed nothing. " +
+                    "Run it again and enter the passphrase, or sign with gpg instead: -Psigning.gnupg.keyName=<KEY_ID>."
+            )
+        }
         extensions.getByType<SigningExtension>().apply {
             useInMemoryPgpKeys(signingKey, providers.gradleProperty("signingInMemoryKeyPassword").orNull ?: "")
             sign(publishing.publications["release"])
@@ -125,9 +140,12 @@ tasks.register<Zip>("centralBundle") {
     dependsOn(cleanBundleRepo, "publishReleasePublicationToCentralBundleRepository")
     doFirst {
         if (!providers.gradleProperty("signingInMemoryKey").isPresent &&
+            !providers.gradleProperty("signing.gnupg.keyName").isPresent &&
             !providers.gradleProperty("allowUnsigned").isPresent
         ) {
-            throw GradleException("Set signingInMemoryKey (see README.md, Releasing); Central rejects unsigned files.")
+            throw GradleException(
+                "Not signed: pass -Psigning.gnupg.keyName=<KEY_ID> (see README.md, Releasing); Central rejects unsigned files."
+            )
         }
     }
     from(bundleRepo)
